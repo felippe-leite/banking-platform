@@ -1,3 +1,9 @@
 package com.felippe.banking.customer.infra;
 
-// Fase 2 — Interface Spring Data JPA (extends JpaRepository): o Spring gera o SQL automaticamente.
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CustomerJpaRepository extends JpaRepository<CustomerEntity, UUID> {
+
+    boolean existsByCpf(String cpf);
+}

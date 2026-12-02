@@ -34,6 +34,11 @@ public class InMemoryAccountRepository implements AccountRepository {
     }
 
     @Override
+    public synchronized Optional<Account> findByIdForUpdate(AccountId id) {
+        return findById(id);
+    }
+
+    @Override
     public synchronized boolean existsByNumber(AccountNumber number) {
         Objects.requireNonNull(number);
         return data.values().stream().anyMatch(account -> account.number().equals(number));

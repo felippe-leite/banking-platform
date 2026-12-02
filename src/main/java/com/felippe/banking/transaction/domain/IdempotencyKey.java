@@ -1,3 +1,17 @@
 package com.felippe.banking.transaction.domain;
 
-// Fase 3 — Chave enviada pelo cliente da API: se a mesma requisição chegar duas vezes, o dinheiro só se move uma vez.
+import java.util.Objects;
+
+public record IdempotencyKey(String value) {
+    public IdempotencyKey {
+        Objects.requireNonNull(value, "value must not be null");
+        value = value.strip();
+        if (value.isBlank()) {
+            throw new IllegalArgumentException("Idempotency key must not be blank");
+        }
+    }
+
+    public static IdempotencyKey of(String value) {
+        return new IdempotencyKey(value);
+    }
+}

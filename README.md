@@ -27,8 +27,14 @@ Para parar sem apagar dados, use `docker compose down`.
 
 As migrations `V1__create_customer.sql` e `V2__create_account.sql` preparam
 clientes e contas com unicidade, vínculo de titularidade e saldo decimal.
-Neste incremento elas ainda não são executadas automaticamente: a integração
-Flyway/JPA será o próximo passo. A API continua usando o perfil `in-memory`.
+O perfil `postgres` executa essas migrations com Flyway e persiste os dados com JPA:
+
+```bash
+docker compose up -d --wait postgres
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+```
+
+O perfil padrão continua como `in-memory`; os dados são perdidos ao reiniciar.
 O arquivo V3 ainda é um esqueleto reservado para a fase de transações.
 
 ## Endpoints
@@ -40,6 +46,10 @@ O arquivo V3 ainda é um esqueleto reservado para a fase de transações.
 | POST | /accounts | Abre conta; 201 com Location |
 | GET | /accounts/{id} | Consulta conta |
 | GET | /accounts/{id}/balance | Consulta saldo |
+| POST | /accounts/{id}/deposits | Deposita saldo |
+| POST | /accounts/{id}/withdrawals | Realiza saque |
+| POST | /transfers | Transfere entre contas |
+| GET | /accounts/{id}/statement | Consulta movimentações |
 
 Cadastro de cliente:
 

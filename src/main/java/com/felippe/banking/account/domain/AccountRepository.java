@@ -14,6 +14,11 @@ public interface AccountRepository {
     /** Retorna vazio quando o ID não está cadastrado; nunca retorna null. */
     Optional<Account> findById(AccountId id);
 
+    /** Retorna a conta com exclusividade para atualizações transacionais. */
+    default Optional<Account> findByIdForUpdate(AccountId id) {
+        return findById(id);
+    }
+
     /** Consulta o número completo: agência, conta e dígito. */
     boolean existsByNumber(AccountNumber number);
 }

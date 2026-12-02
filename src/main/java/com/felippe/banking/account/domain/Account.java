@@ -26,6 +26,14 @@ public final class Account {
         return new Account(AccountId.generate(), number, customerId);
     }
 
+    public static Account restore(AccountId id, AccountNumber number, CustomerId customerId,
+            Money balance, AccountStatus status) {
+        Account account = new Account(id, number, customerId);
+        account.balance = Objects.requireNonNull(balance, "balance must not be null");
+        account.status = Objects.requireNonNull(status, "status must not be null");
+        return account;
+    }
+
     public void deposit(Money amount) {
         requireActive();
         requirePositive(amount);
