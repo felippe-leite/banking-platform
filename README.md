@@ -1,7 +1,7 @@
 # Banking Platform
 
-Projeto de aprendizado em Java 21 e Spring Boot. A etapa atual oferece cadastro
-de clientes, abertura de contas e consultas via REST.
+Projeto de aprendizado em Java 21 e Spring Boot. A API oferece cadastro de
+clientes, abertura de contas, consultas de saldo e movimentações bancárias.
 
 ## Executar
 
@@ -10,7 +10,9 @@ de clientes, abertura de contas e consultas via REST.
 ```
 
 A API usa o perfil padrão `in-memory`: os dados são perdidos ao reiniciar.
-PostgreSQL, movimentações e segurança ainda serão implementados.
+Para usar PostgreSQL, inicie o banco e ative o perfil `postgres` conforme abaixo.
+Autenticação e autorização ainda não estão implementadas; não exponha a API
+publicamente nem use dados reais.
 
 ## Banco local — preparação da persistência
 
@@ -25,9 +27,9 @@ O banco fica em `localhost:5432`, database e usuário `banking`, senha local
 `banking_local`. O volume `postgres-data` mantém os dados ao recriar o container.
 Para parar sem apagar dados, use `docker compose down`.
 
-As migrations `V1__create_customer.sql` e `V2__create_account.sql` preparam
-clientes e contas com unicidade, vínculo de titularidade e saldo decimal.
-O perfil `postgres` executa essas migrations com Flyway e persiste os dados com JPA:
+As migrations `V1`, `V2` e `V3` criam clientes, contas, transações e lançamentos
+contábeis. O perfil `postgres` aplica as migrations com Flyway e persiste os
+dados com JPA:
 
 ```bash
 docker compose up -d --wait postgres
@@ -35,7 +37,6 @@ docker compose up -d --wait postgres
 ```
 
 O perfil padrão continua como `in-memory`; os dados são perdidos ao reiniciar.
-O arquivo V3 ainda é um esqueleto reservado para a fase de transações.
 
 ## Endpoints
 
@@ -50,6 +51,17 @@ O arquivo V3 ainda é um esqueleto reservado para a fase de transações.
 | POST | /accounts/{id}/withdrawals | Realiza saque |
 | POST | /transfers | Transfere entre contas |
 | GET | /accounts/{id}/statement | Consulta movimentações |
+
+Depósito e saque recebem valor e chave idempotente:
+
+```json
+{"amount":25.50,"idempotencyKey":"deposito-001"}
+```
+
+Uma chave idempotente só pode representar uma operação. Repetir a mesma
+requisição retorna a transação original; reutilizar a chave com dados diferentes
+retorna `409 Conflict`. Transferências recebem `sourceAccountId`,
+`destinationAccountId`, `amount` e `idempotencyKey`.
 
 Cadastro de cliente:
 
@@ -78,5 +90,6 @@ Erros retornam `code`, `message` e `timestamp`: 400 para dados inválidos,
 ./mvnw verify
 ```
 
-Os testes HTTP usam MockMvc com controllers, serviços e repositórios em memória
-reais, sem abrir uma porta de rede.
+`./mvnw verify` executa os testes unitários e os testes de integração com
+PostgreSQL via Testcontainers; Docker precisa estar disponível. Os testes HTTP
+usam MockMvc, sem abrir uma porta de rede.

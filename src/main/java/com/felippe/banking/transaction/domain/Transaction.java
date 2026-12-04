@@ -61,6 +61,31 @@ public final class Transaction {
         return new Transaction(id, type, idempotencyKey, createdAt, entries);
     }
 
+    public boolean matchesDeposit(AccountId accountId, Money amount) {
+        return type == TransactionType.DEPOSIT && entries.size() == 2
+                && hasEntry(accountId, EntryDirection.CREDIT, amount)
+                && hasEntry(null, EntryDirection.DEBIT, amount);
+    }
+
+    public boolean matchesWithdrawal(AccountId accountId, Money amount) {
+        return type == TransactionType.WITHDRAWAL && entries.size() == 2
+                && hasEntry(accountId, EntryDirection.DEBIT, amount)
+                && hasEntry(null, EntryDirection.CREDIT, amount);
+    }
+
+    public boolean matchesTransfer(AccountId sourceId, AccountId destinationId, Money amount) {
+        return type == TransactionType.TRANSFER && entries.size() == 2
+                && hasEntry(sourceId, EntryDirection.DEBIT, amount)
+                && hasEntry(destinationId, EntryDirection.CREDIT, amount);
+    }
+
+    private boolean hasEntry(AccountId accountId, EntryDirection direction, Money amount) {
+        return entries.stream().anyMatch(entry ->
+                Objects.equals(entry.accountId(), accountId)
+                        && entry.direction() == direction
+                        && entry.amount().equals(amount));
+    }
+
     public TransactionId id() { return id; }
     public TransactionType type() { return type; }
     public IdempotencyKey idempotencyKey() { return idempotencyKey; }

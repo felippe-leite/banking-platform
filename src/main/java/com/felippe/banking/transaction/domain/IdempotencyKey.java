@@ -9,6 +9,9 @@ public record IdempotencyKey(String value) {
         if (value.isBlank()) {
             throw new IllegalArgumentException("Idempotency key must not be blank");
         }
+        if (value.length() > 128) {
+            throw new IllegalArgumentException("Idempotency key must not exceed 128 characters");
+        }
     }
 
     public static IdempotencyKey of(String value) {

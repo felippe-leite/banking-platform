@@ -6,6 +6,7 @@ import com.felippe.banking.transaction.domain.Transaction;
 import com.felippe.banking.transaction.domain.TransactionRepository;
 import java.util.List;
 import java.util.Optional;
+import jakarta.persistence.EntityManager;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
@@ -13,9 +14,18 @@ import org.springframework.stereotype.Repository;
 @Profile("postgres")
 public class JpaTransactionRepository implements TransactionRepository {
     private final TransactionJpaRepository jpaRepository;
+    private final EntityManager entityManager;
 
-    public JpaTransactionRepository(TransactionJpaRepository jpaRepository) {
+    public JpaTransactionRepository(TransactionJpaRepository jpaRepository, EntityManager entityManager) {
         this.jpaRepository = jpaRepository;
+        this.entityManager = entityManager;
+    }
+
+    @Override
+    public void lock(IdempotencyKey key) {
+        entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(hashtextextended(?1, 0))")
+                .setParameter(1, key.value())
+                .getSingleResult();
     }
 
     @Override

@@ -10,6 +10,7 @@ import com.felippe.banking.account.domain.InsufficientFundsException;
 import com.felippe.banking.account.infra.InMemoryAccountRepository;
 import com.felippe.banking.customer.domain.CustomerId;
 import com.felippe.banking.shared.domain.Money;
+import com.felippe.banking.transaction.application.IdempotencyConflictException;
 import com.felippe.banking.transaction.domain.IdempotencyKey;
 import com.felippe.banking.transaction.infra.InMemoryTransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,5 +65,20 @@ class TransactionServiceTest {
                 account.id(), Money.of("1"), IdempotencyKey.of("withdraw-1")))
                 .isInstanceOf(InsufficientFundsException.class);
         assertThat(transactions.findByAccountId(account.id())).isEmpty();
+    }
+
+    @Test
+    void rejectsReusingIdempotencyKeyForDifferentRequest() {
+        Account account = Account.open(
+                new AccountNumber("0001", "123456", "7"),
+                CustomerId.generate());
+        accounts.save(account);
+        service.deposit(account.id(), Money.of("10"), IdempotencyKey.of("same-key"));
+
+        assertThatThrownBy(() -> service.deposit(
+                account.id(), Money.of("20"), IdempotencyKey.of("same-key")))
+                .isInstanceOf(IdempotencyConflictException.class);
+        assertThat(accounts.findById(account.id()).orElseThrow().balance())
+                .isEqualTo(Money.of("10"));
     }
 }

@@ -5,6 +5,7 @@ import com.felippe.banking.account.application.DuplicateAccountNumberException;
 import com.felippe.banking.customer.application.CustomerNotFoundException;
 import com.felippe.banking.customer.application.DuplicateCpfException;
 import com.felippe.banking.shared.domain.DomainException;
+import com.felippe.banking.transaction.application.IdempotencyConflictException;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,8 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage());
     }
 
-    @ExceptionHandler({DuplicateCpfException.class, DuplicateAccountNumberException.class})
+    @ExceptionHandler({DuplicateCpfException.class, DuplicateAccountNumberException.class,
+            IdempotencyConflictException.class})
     public ResponseEntity<ErrorResponse> conflict(RuntimeException exception) {
         return error(HttpStatus.CONFLICT, "CONFLICT", exception.getMessage());
     }

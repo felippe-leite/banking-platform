@@ -29,8 +29,12 @@ public class TransactionService {
         Objects.requireNonNull(amount);
         Objects.requireNonNull(key);
 
+        transactions.lock(key);
         var existing = transactions.findByIdempotencyKey(key);
         if (existing.isPresent()) {
+            if (!existing.get().matchesDeposit(accountId, amount)) {
+                throw new IdempotencyConflictException();
+            }
             return existing.get();
         }
 
@@ -49,8 +53,12 @@ public class TransactionService {
         Objects.requireNonNull(amount);
         Objects.requireNonNull(key);
 
+        transactions.lock(key);
         var existing = transactions.findByIdempotencyKey(key);
         if (existing.isPresent()) {
+            if (!existing.get().matchesWithdrawal(accountId, amount)) {
+                throw new IdempotencyConflictException();
+            }
             return existing.get();
         }
 
@@ -74,8 +82,12 @@ public class TransactionService {
             throw new DomainException("Source and destination accounts must be different");
         }
 
+        transactions.lock(key);
         var existing = transactions.findByIdempotencyKey(key);
         if (existing.isPresent()) {
+            if (!existing.get().matchesTransfer(sourceId, destinationId, amount)) {
+                throw new IdempotencyConflictException();
+            }
             return existing.get();
         }
 
