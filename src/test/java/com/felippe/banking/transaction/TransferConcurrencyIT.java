@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.felippe.banking.account.application.AccountService;
 import com.felippe.banking.account.domain.Account;
 import com.felippe.banking.account.domain.AccountNumber;
+import com.felippe.banking.auth.application.AuthService;
 import com.felippe.banking.customer.application.CustomerService;
 import com.felippe.banking.customer.domain.Cpf;
 import com.felippe.banking.shared.domain.Money;
@@ -47,10 +48,13 @@ class TransferConcurrencyIT {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("banking.auth.jwt-secret",
+                () -> "integration-test-secret-that-is-long-enough-1234567890");
     }
 
     @Autowired private JdbcTemplate jdbcTemplate;
     @Autowired private CustomerService customerService;
+    @Autowired private AuthService authService;
     @Autowired private AccountService accountService;
     @Autowired private TransactionService transactionService;
     @Autowired private TransactionJpaRepository transactionRepository;
@@ -139,5 +143,26 @@ class TransferConcurrencyIT {
                 .isInstanceOf(IdempotencyConflictException.class);
         assertThat(accountService.getBalance(source.id())).isEqualTo(Money.of("10"));
         assertThat(transactionRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void persistsCredentialAndAuthenticatesAgainstPostgres() {
+        var registered = authService.register(
+                "Auth test",
+                Cpf.of("11144477735"),
+                LocalDate.of(1990, 1, 1),
+                "correct-horse-battery-staple");
+        var authenticated = authService.login(
+                Cpf.of("11144477735"),
+                "correct-horse-battery-staple");
+
+        assertThat(authenticated.customerId()).isEqualTo(registered.customerId());
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM auth_user", Long.class))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT password_hash FROM auth_user WHERE customer_id = ?",
+                String.class,
+                registered.customerId()))
+                .startsWith("$2");
     }
 }

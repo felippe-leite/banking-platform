@@ -1,3 +1,8 @@
 package com.felippe.banking.auth.api;
 
-// Fase 4 — DTO de login (usuário + senha).
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record LoginRequest(
+        @NotBlank String cpf,
+        @NotBlank @Size(max = 72) String password) {}

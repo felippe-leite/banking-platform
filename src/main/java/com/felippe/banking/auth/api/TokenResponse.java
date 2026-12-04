@@ -1,3 +1,15 @@
 package com.felippe.banking.auth.api;
 
-// Fase 4 — DTO com o token JWT e expiração.
+import java.time.Instant;
+import java.util.UUID;
+import com.felippe.banking.auth.application.IssuedToken;
+
+public record TokenResponse(
+        String accessToken,
+        String tokenType,
+        UUID customerId,
+        Instant expiresAt) {
+    public static TokenResponse from(IssuedToken token) {
+        return new TokenResponse(token.value(), "Bearer", token.customerId(), token.expiresAt());
+    }
+}
